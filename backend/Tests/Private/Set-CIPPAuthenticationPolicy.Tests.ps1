@@ -313,6 +313,25 @@ Describe 'Set-CIPPAuthenticationPolicy' {
         $body.includeTargets[0].id | Should -Be 'group-a'
     }
 
+    It 'writes FIDO2 attestation <Attestation> and self-service <SelfService> for a tenant that has both off (<Case>)' -ForEach @(
+        @{ Case = 'default'; Extra = @{}; Attestation = $true; SelfService = $true }
+        @{ Case = 'keep current'; Extra = @{ FIDO2KeepCurrent = $true }; Attestation = $false; SelfService = $false }
+        @{ Case = 'keep current, one value given'; Extra = @{ FIDO2KeepCurrent = $true; FIDO2SelfServiceRegistration = $true }; Attestation = $false; SelfService = $true }
+    ) {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state                            = 'disabled'
+            isAttestationEnforced            = $false
+            isSelfServiceRegistrationAllowed = $false
+            includeTargets                   = @([pscustomobject]@{ targetType = 'group'; id = 'all_users' })
+        }
+
+        Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'FIDO2' -Enabled $true @Extra
+
+        $body = $script:lastBody | ConvertFrom-Json
+        $body.isAttestationEnforced | Should -Be $Attestation
+        $body.isSelfServiceRegistrationAllowed | Should -Be $SelfService
+    }
+
     It 'clears Email exclude targets when an empty group list is supplied' {
         $script:mockCurrentInfo = [pscustomobject]@{
             state          = 'disabled'
