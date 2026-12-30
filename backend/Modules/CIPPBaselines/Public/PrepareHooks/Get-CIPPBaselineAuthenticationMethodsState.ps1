@@ -204,6 +204,9 @@ function Get-CIPPBaselineAuthenticationMethodsState {
             }
         }
 
+        # The writer keeps the live value, which this cached config may no longer match.
+        if ($Method.Id -eq 'Fido2' -and $Method.Enabled) { $Params['FIDO2KeepCurrent'] = $true }
+
         $Setting = $OptionalSettings[$Method.Id]
         $Desired = if ($Setting -and $Method.Enabled) { "$($V."$($Setting.Variable)".value ?? $V."$($Setting.Variable)")" }
         if ($Desired -in @('true', 'false')) {
@@ -217,12 +220,8 @@ function Get-CIPPBaselineAuthenticationMethodsState {
                 $Drifts.Add("$($Method.Label): $($Setting.Property) '$CurrentSetting'$On should be '$DesiredSetting'")
             }
             $Params[$Setting.Param] = $DesiredSetting
-            # The writer rebuilds the targets it is given, dropping what they carry (passkey profiles).
+            # Targets that already match are not rewritten, so groups that sit beside all_users stay.
             if (-not $TargetingDrifted) { $Params.Remove('GroupIds') }
-            # Without passkey profiles the writer enforces attestation; keep an enabled method's own value.
-            if ($Method.Id -eq 'Fido2' -and "$($Config.state)" -eq 'enabled' -and -not $Config.passkeyProfiles -and $Config.isAttestationEnforced -is [bool]) {
-                $Params['FIDO2AttestationEnforced'] = $Config.isAttestationEnforced
-            }
         }
 
         if ($Drifts.Count -gt 0) {

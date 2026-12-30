@@ -29,6 +29,8 @@ function Set-CIPPAuthenticationPolicy {
         [Parameter()][Alias('EmailExcludeGroupIds')][string[]]$ExcludeGroupIds,
         [Parameter()][bool]$FIDO2AttestationEnforced,
         [Parameter()][bool]$FIDO2SelfServiceRegistration,
+        # Leave the FIDO2 values that were not passed as the tenant has them, instead of turning them on
+        [Parameter()][switch]$FIDO2KeepCurrent,
         [Parameter()][bool]$VoiceIsOfficePhoneAllowed,
         [Parameter()][bool]$SmsIsUsableForSignIn,
         [Parameter()][bool]$PasswordAllowChangeAfterSecureSignIn,
@@ -41,6 +43,7 @@ function Set-CIPPAuthenticationPolicy {
     # Get current state of the called authentication method and Set state of authentication method to input state
     try {
         $CurrentInfo = New-GraphGetRequest -Uri "https://graph.microsoft.com/beta/policies/authenticationmethodspolicy/authenticationMethodConfigurations/$AuthenticationMethodId" -tenantid $TenantFilter -AsApp $True
+        $WasEnabled = $CurrentInfo.state -eq 'enabled'
         $CurrentInfo.state = $State
     } catch {
         $ErrorMessage = Get-CippException -Exception $_
@@ -64,8 +67,9 @@ function Set-CIPPAuthenticationPolicy {
                 elseif ($PasskeyProfiles.Count -gt 0) {
                     $DefaultProfile = @($PasskeyProfiles | Where-Object { "$($_.id)" -eq "$($CurrentInfo.defaultPasskeyProfile)" }) | Select-Object -First 1
                     "$(($DefaultProfile ?? $PasskeyProfiles[0]).attestationEnforcement)" -ne 'disabled'
-                } else { $true }
-                $CurrentInfo.isSelfServiceRegistrationAllowed = if ($PSBoundParameters.ContainsKey('FIDO2SelfServiceRegistration')) { $FIDO2SelfServiceRegistration } else { $true }
+                } elseif ($FIDO2KeepCurrent) { $CurrentInfo.isAttestationEnforced } else { $true }
+                $CurrentInfo.isSelfServiceRegistrationAllowed = if ($PSBoundParameters.ContainsKey('FIDO2SelfServiceRegistration')) { $FIDO2SelfServiceRegistration }
+                elseif ($FIDO2KeepCurrent) { $CurrentInfo.isSelfServiceRegistrationAllowed } else { $true }
                 # Graph validates the whole config on write and requires keyRestrictions on every profile.
                 foreach ($PasskeyProfile in $PasskeyProfiles) {
                     if (-not $PasskeyProfile.keyRestrictions) {
@@ -199,15 +203,27 @@ function Set-CIPPAuthenticationPolicy {
     }
 
     if ($PSBoundParameters.ContainsKey('GroupIds') -and $GroupIds) {
+        $CurrentTargets = @($CurrentInfo.includeTargets)
+        # Graph turns SMS sign-in on when a target omits it, so a new group only gets it if its users already had it through all_users
+        $NewTargetSignIn = $WasEnabled -and $CurrentTargets.Where({ $_.id -eq 'all_users' }).isUsableForSignIn -contains $true
         $CurrentInfo.includeTargets = @(
             foreach ($id in $GroupIds ) {
-                [pscustomobject]@{
-                    targetType = 'group'
-                    id         = $id
+                # A target that is already there keeps its own values, such as SMS sign-in or allowed passkey profiles
+                $Existing = $CurrentTargets.Where({ $_.id -eq $id }, 'First')
+                if ($Existing) {
+                    $Existing[0]
+                } elseif ($AuthenticationMethodId -eq 'SMS') {
+                    [pscustomobject]@{ targetType = 'group'; id = $id; isUsableForSignIn = $NewTargetSignIn }
+                } else {
+                    [pscustomobject]@{ targetType = 'group'; id = $id }
                 }
             }
         )
         $IncludeLogMessage = "and targeted groups set to $($CurrentInfo.includeTargets.id -join ', ')"
+        $NewIds = $GroupIds.Where({ $_ -notin $CurrentTargets.id })
+        if ($AuthenticationMethodId -eq 'SMS' -and $NewIds -and -not ($Enabled -and $PSBoundParameters.ContainsKey('SmsIsUsableForSignIn'))) {
+            $IncludeLogMessage += ", with SMS sign-in $($NewTargetSignIn ? 'on' : 'off') for newly added $($NewIds -join ', ')"
+        }
     }
 
     # SMS sign-in is set per include-target (smsAuthenticationMethodTarget.isUsableForSignIn)
