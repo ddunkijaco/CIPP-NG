@@ -52,278 +52,8 @@
       "omitWhenBlank": true,
       "type": "textField"
     },
-    "FIDO2Enabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "FIDO2 Security Keys: state (Not Configured = leave as-is)"
-    },
-    "FIDO2Group": {
-      "label": "FIDO2 Security Keys: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "TAPEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "Temporary Access Pass: state (Not Configured = leave as-is)"
-    },
-    "TAPGroup": {
-      "label": "Temporary Access Pass: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "SoftwareOathEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "Software OATH Tokens: state (Not Configured = leave as-is)"
-    },
-    "SoftwareOathGroup": {
-      "label": "Software OATH Tokens: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "HardwareOathEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "Hardware OATH Tokens: state (Not Configured = leave as-is)"
-    },
-    "HardwareOathGroup": {
-      "label": "Hardware OATH Tokens: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "SMSEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "SMS: state (Not Configured = leave as-is)"
-    },
-    "SMSGroup": {
-      "label": "SMS: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "VoiceEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "Voice Call: state (Not Configured = leave as-is)"
-    },
-    "VoiceGroup": {
-      "label": "Voice Call: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "EmailEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "Email OTP: state (Not Configured = leave as-is)"
-    },
-    "EmailGroup": {
-      "label": "Email OTP: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "x509CertificateEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "Certificate-Based Authentication: state (Not Configured = leave as-is)"
-    },
-    "x509CertificateGroup": {
-      "label": "Certificate-Based Authentication: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "QRCodePinEnabled": {
-      "creatable": false,
-      "options": [
-        {
-          "value": true,
-          "label": "Enabled"
-        },
-        {
-          "value": false,
-          "label": "Disabled"
-        },
-        {
-          "value": "notConfigured",
-          "label": "Not Configured"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "QR Code Pin: state (Not Configured = leave as-is)"
-    },
-    "QRCodePinGroup": {
-      "label": "QR Code Pin: target groups (comma-separated, blank = all users)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
     "MicrosoftAuthenticatorExcludeGroup": {
       "label": "Microsoft Authenticator: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "FIDO2ExcludeGroup": {
-      "label": "FIDO2 Security Keys: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "TAPExcludeGroup": {
-      "label": "Temporary Access Pass: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "SoftwareOathExcludeGroup": {
-      "label": "Software OATH Tokens: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "HardwareOathExcludeGroup": {
-      "label": "Hardware OATH Tokens: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "SMSExcludeGroup": {
-      "label": "SMS: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "VoiceExcludeGroup": {
-      "label": "Voice Call: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "EmailExcludeGroup": {
-      "label": "Email OTP: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "x509CertificateExcludeGroup": {
-      "label": "Certificate-Based Authentication: exclude groups (comma-separated)",
-      "omitWhenBlank": true,
-      "type": "textField"
-    },
-    "QRCodePinExcludeGroup": {
-      "label": "QR Code Pin: exclude groups (comma-separated)",
       "omitWhenBlank": true,
       "type": "textField"
     },
@@ -392,6 +122,66 @@
       "type": "autoComplete",
       "label": "Authenticator: CompanionApp"
     },
+    "FIDO2Enabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "FIDO2 Security Keys: state (Not Configured = leave as-is)"
+    },
+    "FIDO2Group": {
+      "label": "FIDO2 Security Keys: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "FIDO2ExcludeGroup": {
+      "label": "FIDO2 Security Keys: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "TAPEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "Temporary Access Pass: state (Not Configured = leave as-is)"
+    },
+    "TAPGroup": {
+      "label": "Temporary Access Pass: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "TAPExcludeGroup": {
+      "label": "Temporary Access Pass: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
     "TAPDefaultLifetime": {
       "label": "TAP: default lifetime (minutes)",
       "omitWhenBlank": true,
@@ -412,16 +202,6 @@
       "omitWhenBlank": true,
       "type": "number"
     },
-    "QRCodeLifetimeInDays": {
-      "label": "QR: lifetime (days)",
-      "omitWhenBlank": true,
-      "type": "number"
-    },
-    "QRCodePinLength": {
-      "label": "QR: pin length",
-      "omitWhenBlank": true,
-      "type": "number"
-    },
     "TAPUsableOnce": {
       "creatable": false,
       "options": [
@@ -437,6 +217,156 @@
       "omitWhenBlank": true,
       "type": "autoComplete",
       "label": "TAP: usable once"
+    },
+    "SoftwareOathEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "Software OATH Tokens: state (Not Configured = leave as-is)"
+    },
+    "SoftwareOathGroup": {
+      "label": "Software OATH Tokens: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "SoftwareOathExcludeGroup": {
+      "label": "Software OATH Tokens: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "HardwareOathEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "Hardware OATH Tokens: state (Not Configured = leave as-is)"
+    },
+    "HardwareOathGroup": {
+      "label": "Hardware OATH Tokens: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "HardwareOathExcludeGroup": {
+      "label": "Hardware OATH Tokens: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "SMSEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "SMS: state (Not Configured = leave as-is)"
+    },
+    "SMSGroup": {
+      "label": "SMS: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "SMSExcludeGroup": {
+      "label": "SMS: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "VoiceEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "Voice Call: state (Not Configured = leave as-is)"
+    },
+    "VoiceGroup": {
+      "label": "Voice Call: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "VoiceExcludeGroup": {
+      "label": "Voice Call: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "EmailEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "Email OTP: state (Not Configured = leave as-is)"
+    },
+    "EmailGroup": {
+      "label": "Email OTP: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "EmailExcludeGroup": {
+      "label": "Email OTP: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
     },
     "EmailAllowExternalIdToUseEmailOtp": {
       "creatable": false,
@@ -457,6 +387,76 @@
       "omitWhenBlank": true,
       "type": "autoComplete",
       "label": "Email OTP for external users"
+    },
+    "x509CertificateEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "Certificate-Based Authentication: state (Not Configured = leave as-is)"
+    },
+    "x509CertificateGroup": {
+      "label": "Certificate-Based Authentication: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "x509CertificateExcludeGroup": {
+      "label": "Certificate-Based Authentication: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "QRCodePinEnabled": {
+      "creatable": false,
+      "options": [
+        {
+          "value": true,
+          "label": "Enabled"
+        },
+        {
+          "value": false,
+          "label": "Disabled"
+        },
+        {
+          "value": "notConfigured",
+          "label": "Not Configured"
+        }
+      ],
+      "omitWhenBlank": true,
+      "type": "autoComplete",
+      "label": "QR Code Pin: state (Not Configured = leave as-is)"
+    },
+    "QRCodePinGroup": {
+      "label": "QR Code Pin: target groups (comma-separated, blank = all users)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "QRCodePinExcludeGroup": {
+      "label": "QR Code Pin: exclude groups (comma-separated)",
+      "omitWhenBlank": true,
+      "type": "textField"
+    },
+    "QRCodeLifetimeInDays": {
+      "label": "QR: lifetime (days)",
+      "omitWhenBlank": true,
+      "type": "number"
+    },
+    "QRCodePinLength": {
+      "label": "QR: pin length",
+      "omitWhenBlank": true,
+      "type": "number"
     },
     "PasswordChangeAfterSecureSignIn": {
       "creatable": false,
