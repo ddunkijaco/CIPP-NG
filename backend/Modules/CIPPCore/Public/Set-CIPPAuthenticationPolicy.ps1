@@ -111,11 +111,8 @@ function Set-CIPPAuthenticationPolicy {
 
         # SMS
         'SMS' {
-            # SMS sign-in is set per include-target (smsAuthenticationMethodTarget.isUsableForSignIn)
+            # The flag itself is stamped on the include targets below, once GroupIds has rebuilt them
             if ($State -eq 'enabled' -and $PSBoundParameters.ContainsKey('SmsIsUsableForSignIn')) {
-                foreach ($Target in $CurrentInfo.includeTargets) {
-                    $Target | Add-Member -NotePropertyName 'isUsableForSignIn' -NotePropertyValue $SmsIsUsableForSignIn -Force
-                }
                 $OptionalLogMessage = "with SMS sign-in set to $SmsIsUsableForSignIn"
             }
         }
@@ -211,6 +208,13 @@ function Set-CIPPAuthenticationPolicy {
             }
         )
         $IncludeLogMessage = "and targeted groups set to $($CurrentInfo.includeTargets.id -join ', ')"
+    }
+
+    # SMS sign-in is set per include-target (smsAuthenticationMethodTarget.isUsableForSignIn)
+    if ($AuthenticationMethodId -eq 'SMS' -and $State -eq 'enabled' -and $PSBoundParameters.ContainsKey('SmsIsUsableForSignIn')) {
+        foreach ($Target in $CurrentInfo.includeTargets) {
+            $Target | Add-Member -NotePropertyName 'isUsableForSignIn' -NotePropertyValue $SmsIsUsableForSignIn -Force
+        }
     }
 
     # Present (even empty) means the caller is setting the exclude list; an empty array clears it

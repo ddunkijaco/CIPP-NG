@@ -172,6 +172,59 @@ Describe 'Set-CIPPAuthenticationPolicy' {
         $body.includeTargets[0].isUsableForSignIn | Should -Be $true
     }
 
+    It 'keeps SMS sign-in <Desired> on the new targets when groups are set in the same call' -ForEach @(
+        @{ Desired = $true }
+        @{ Desired = $false }
+    ) {
+        # Setting groups rebuilds the include targets, so a flag stamped before that is lost
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state          = 'enabled'
+            includeTargets = @(
+                [pscustomobject]@{ targetType = 'group'; id = 'old-group'; isUsableForSignIn = (-not $Desired) }
+            )
+        }
+
+        $Result = Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'SMS' `
+            -Enabled $true -SmsIsUsableForSignIn $Desired -GroupIds @('group-a', 'group-b')
+
+        $body = $script:lastBody | ConvertFrom-Json
+        @($body.includeTargets).id | Should -Be @('group-a', 'group-b')
+        @($body.includeTargets).isUsableForSignIn | Should -Be @($Desired, $Desired)
+        $Result | Should -BeLike "*SMS sign-in set to $Desired and targeted groups set to group-a, group-b*"
+    }
+
+    It 'adds no SMS sign-in flag to the new targets when the caller did not set one' {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state          = 'enabled'
+            includeTargets = @([pscustomobject]@{ targetType = 'group'; id = 'old-group'; isUsableForSignIn = $true })
+        }
+
+        Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId 'SMS' `
+            -Enabled $true -GroupIds @('group-a')
+
+        $body = $script:lastBody | ConvertFrom-Json
+        $body.includeTargets[0].PSObject.Properties.Name | Should -Be @('targetType', 'id')
+    }
+
+    It 'keeps <Property> when groups are set in the same call' -ForEach @(
+        @{ Method = 'Voice'; Property = 'isOfficePhoneAllowed'; Setting = @{ VoiceIsOfficePhoneAllowed = $false } }
+        @{ Method = 'FIDO2'; Property = 'isSelfServiceRegistrationAllowed'; Setting = @{ FIDO2SelfServiceRegistration = $false } }
+    ) {
+        $script:mockCurrentInfo = [pscustomobject]@{
+            state                 = 'enabled'
+            isAttestationEnforced = $true
+            $Property             = $true
+            includeTargets        = @([pscustomobject]@{ targetType = 'group'; id = 'old-group' })
+        }
+
+        Set-CIPPAuthenticationPolicy -Tenant 'contoso.onmicrosoft.com' -AuthenticationMethodId $Method `
+            -Enabled $true -GroupIds @('group-a') @Setting
+
+        $body = $script:lastBody | ConvertFrom-Json
+        $body.$Property | Should -Be $false
+        $body.includeTargets[0].id | Should -Be 'group-a'
+    }
+
     It 'clears Email exclude targets when an empty group list is supplied' {
         $script:mockCurrentInfo = [pscustomobject]@{
             state          = 'disabled'
