@@ -9,8 +9,9 @@ function Get-CIPPBaselineAuthenticationMethodsState {
         set (comma-separated group names resolved from the Groups cache, or all_users),
         the exclude set, and the
         method-specific extras: Microsoft Authenticator's software OATH flag and three
-        feature states, Temporary Access Pass's five numbers, QR code's two, and Email
-        OTP's external-id flag and exclude targets.
+        feature states, Temporary Access Pass's five numbers, QR code's two, Email
+        OTP's external-id flag and exclude targets, and the optional yes/no settings of
+        FIDO2, Voice and SMS, which grade only while they hold a value.
 
         The graded shape is one list naming every drift, so the row reads as findings
         rather than a wall of per-method columns. Everything the executor needs - one
@@ -45,6 +46,13 @@ function Get-CIPPBaselineAuthenticationMethodsState {
         @{ Id = 'x509Certificate'; RemediationId = 'x509Certificate'; Key = 'x509Certificate'; Label = 'Certificate-Based Authentication' }
         @{ Id = 'QRCodePin'; RemediationId = 'QRCodePin'; Key = 'QRCodePin'; Label = 'QR Code Pin' }
     )
+
+    # Blank or absent expresses no opinion: neither graded nor passed to the writer.
+    $OptionalSettings = @{
+        Fido2 = @{ Variable = 'FIDO2SelfServiceRegistration'; Property = 'isSelfServiceRegistrationAllowed'; Param = 'FIDO2SelfServiceRegistration' }
+        Voice = @{ Variable = 'VoiceOfficePhoneAllowed'; Property = 'isOfficePhoneAllowed'; Param = 'VoiceIsOfficePhoneAllowed' }
+        Sms   = @{ Variable = 'SMSUsableForSignIn'; Property = 'isUsableForSignIn'; Param = 'SmsIsUsableForSignIn' }
+    }
 
     $Configured = @(foreach ($Method in $AuthMethods) {
             # Formerly a switch (raw boolean), now a three-state autoComplete whose option
@@ -101,6 +109,7 @@ function Get-CIPPBaselineAuthenticationMethodsState {
 
         $CurrentTargetIds = @($Config.includeTargets | ForEach-Object { "$($_.id)" })
         $ResolvedGroupIds = $null
+        $DriftsBeforeTargeting = $Drifts.Count
         if ($Method.Enabled -and -not [string]::IsNullOrWhiteSpace($Method.GroupName)) {
             $ResolvedGroupIds = & $ResolveGroup $Method.GroupName
             if ($ResolvedGroupIds) {
@@ -110,6 +119,7 @@ function Get-CIPPBaselineAuthenticationMethodsState {
         } elseif ($Method.Enabled) {
             if ('all_users' -notin $CurrentTargetIds) { $Drifts.Add("$($Method.Label): targeting [$($CurrentTargetIds -join ', ')] should be [all_users]") }
         }
+        $TargetingDrifted = $Drifts.Count -gt $DriftsBeforeTargeting
 
         $Params = @{ AuthenticationMethodId = $Method.RemediationId; Enabled = $Method.Enabled }
         if ($ResolvedGroupIds) {
@@ -192,6 +202,26 @@ function Get-CIPPBaselineAuthenticationMethodsState {
                     }
                 }
             }
+        }
+
+        # The writer keeps the live value, which this cached config may no longer match.
+        if ($Method.Id -eq 'Fido2' -and $Method.Enabled) { $Params['FIDO2KeepCurrent'] = $true }
+
+        $Setting = $OptionalSettings[$Method.Id]
+        $Desired = if ($Setting -and $Method.Enabled) { "$($V."$($Setting.Variable)".value ?? $V."$($Setting.Variable)")" }
+        if ($Desired -in @('true', 'false')) {
+            $DesiredSetting = [System.Convert]::ToBoolean($Desired)
+            # SMS sign-in is held per include target, the other two on the method itself.
+            $Holders = if ($Method.Id -eq 'Sms') { $Config.includeTargets } else { $Config }
+            foreach ($Holder in $Holders) {
+                $CurrentSetting = "$($Holder."$($Setting.Property)")"
+                if ($CurrentSetting -eq "$DesiredSetting") { continue }
+                $On = if ($Method.Id -eq 'Sms') { " on [$($Holder.id)]" }
+                $Drifts.Add("$($Method.Label): $($Setting.Property) '$CurrentSetting'$On should be '$DesiredSetting'")
+            }
+            $Params[$Setting.Param] = $DesiredSetting
+            # Targets that already match are not rewritten, so groups that sit beside all_users stay.
+            if (-not $TargetingDrifted) { $Params.Remove('GroupIds') }
         }
 
         if ($Drifts.Count -gt 0) {
