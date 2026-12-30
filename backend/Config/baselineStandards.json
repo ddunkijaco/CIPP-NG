@@ -1498,7 +1498,7 @@
       "ASD Blueprint (design/platform/identity/authentication)"
     ],
     "helpText": "Manages the enabled state, group targeting and per-method settings of every authentication method the baseline configures. Methods left unconfigured are never touched.",
-    "docsDescription": "Grades each configured method: enabled state, include targeting (one or more comma-separated groups, or all users), optional exclude groups (comma-separated), and method-specific settings - Microsoft Authenticator feature states, Temporary Access Pass lifetimes, QR code settings and Email OTP external access. The graded value is one list naming every drift. Remediation writes only the drifted methods through the shared authentication policy helper.",
+    "docsDescription": "Grades each configured method: enabled state, include targeting (one or more comma-separated groups, or all users), optional exclude groups (comma-separated), and method-specific settings - Microsoft Authenticator feature states, Temporary Access Pass lifetimes, QR code settings, Email OTP external access, FIDO2 self-service registration, Voice office phones and SMS sign-in. The last three apply only to a method the baseline enables, and leave the tenant as it is while blank. The graded value is one list naming every drift. Remediation writes only the drifted methods through the shared authentication policy helper.",
     "executiveText": "Standardizes which sign-in methods are available and to whom - enabling phishing-resistant methods and retiring weak ones consistently across the fleet.",
     "label": "Configure Authentication Methods",
     "impact": "High Impact",
@@ -1986,6 +1986,57 @@
         "omitWhenBlank": true,
         "type": "autoComplete",
         "label": "Email OTP for external users"
+      },
+      {
+        "name": "standards.AuthenticationMethods.FIDO2SelfServiceRegistration",
+        "creatable": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "omitWhenBlank": true,
+        "type": "autoComplete",
+        "label": "FIDO2 Security Keys: allow self-service registration (blank = leave as-is)"
+      },
+      {
+        "name": "standards.AuthenticationMethods.VoiceOfficePhoneAllowed",
+        "creatable": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "omitWhenBlank": true,
+        "type": "autoComplete",
+        "label": "Voice Call: allow office phones (blank = leave as-is)"
+      },
+      {
+        "name": "standards.AuthenticationMethods.SMSUsableForSignIn",
+        "creatable": false,
+        "options": [
+          {
+            "value": "true",
+            "label": "Yes"
+          },
+          {
+            "value": "false",
+            "label": "No"
+          }
+        ],
+        "omitWhenBlank": true,
+        "type": "autoComplete",
+        "label": "SMS: use for sign-in (blank = leave as-is)"
       },
       {
         "name": "standards.AuthenticationMethods.PasswordChangeAfterSecureSignIn",
