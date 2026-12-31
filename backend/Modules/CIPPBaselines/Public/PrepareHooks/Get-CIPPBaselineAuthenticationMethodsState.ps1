@@ -9,9 +9,8 @@ function Get-CIPPBaselineAuthenticationMethodsState {
         set (comma-separated group names resolved from the Groups cache, or all_users),
         the exclude set, and the
         method-specific extras: Microsoft Authenticator's software OATH flag and three
-        feature states, Temporary Access Pass's five numbers, QR code's two, Email
-        OTP's external-id flag and exclude targets, FIDO2's self-service registration,
-        Voice's office phones and SMS sign-in.
+        feature states, Temporary Access Pass's five numbers, QR code's two, and Email
+        OTP's external-id flag and exclude targets.
 
         The graded shape is one list naming every drift, so the row reads as findings
         rather than a wall of per-method columns. Everything the executor needs - one
@@ -190,42 +189,6 @@ function Get-CIPPBaselineAuthenticationMethodsState {
                     if (-not [string]::IsNullOrWhiteSpace($ExternalOtp)) {
                         if ("$($Config.allowExternalIdToUseEmailOtp)" -ne $ExternalOtp) { $Drifts.Add("$($Method.Label): allowExternalIdToUseEmailOtp should be '$ExternalOtp'") }
                         $Params['EmailAllowExternalIdToUseEmailOtp'] = $ExternalOtp
-                    }
-                }
-            }
-            'Fido2' {
-                if ($Method.Enabled) {
-                    # The cached value may be old, so the writer keeps the live one
-                    $Params['FIDO2KeepCurrent'] = $true
-                    $SelfService = "$($V.FIDO2SelfServiceRegistration.value ?? $V.FIDO2SelfServiceRegistration)"
-                    if ($SelfService -in @('true', 'false')) {
-                        $SelfService = [System.Convert]::ToBoolean($SelfService)
-                        if ("$($Config.isSelfServiceRegistrationAllowed)" -ne $SelfService) { $Drifts.Add("$($Method.Label): isSelfServiceRegistrationAllowed '$($Config.isSelfServiceRegistrationAllowed)' should be '$SelfService'") }
-                        $Params['FIDO2SelfServiceRegistration'] = $SelfService
-                        # Groups beside all_users can have their own passkey profiles
-                        if ([string]::IsNullOrWhiteSpace($Method.GroupName) -and 'all_users' -in $CurrentTargetIds) { $Params.Remove('GroupIds') }
-                    }
-                }
-            }
-            'Voice' {
-                if ($Method.Enabled) {
-                    $OfficePhone = "$($V.VoiceOfficePhoneAllowed.value ?? $V.VoiceOfficePhoneAllowed)"
-                    if ($OfficePhone -in @('true', 'false')) {
-                        $OfficePhone = [System.Convert]::ToBoolean($OfficePhone)
-                        if ("$($Config.isOfficePhoneAllowed)" -ne $OfficePhone) { $Drifts.Add("$($Method.Label): isOfficePhoneAllowed '$($Config.isOfficePhoneAllowed)' should be '$OfficePhone'") }
-                        $Params['VoiceIsOfficePhoneAllowed'] = $OfficePhone
-                    }
-                }
-            }
-            'Sms' {
-                if ($Method.Enabled) {
-                    $SignIn = "$($V.SMSUsableForSignIn.value ?? $V.SMSUsableForSignIn)"
-                    if ($SignIn -in @('true', 'false')) {
-                        $SignIn = [System.Convert]::ToBoolean($SignIn)
-                        foreach ($Target in $Config.includeTargets) {
-                            if ("$($Target.isUsableForSignIn)" -ne $SignIn) { $Drifts.Add("$($Method.Label): isUsableForSignIn '$($Target.isUsableForSignIn)' on [$($Target.id)] should be '$SignIn'") }
-                        }
-                        $Params['SmsIsUsableForSignIn'] = $SignIn
                     }
                 }
             }

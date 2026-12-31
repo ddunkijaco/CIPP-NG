@@ -29,8 +29,6 @@ function Set-CIPPAuthenticationPolicy {
         [Parameter()][Alias('EmailExcludeGroupIds')][string[]]$ExcludeGroupIds,
         [Parameter()][bool]$FIDO2AttestationEnforced,
         [Parameter()][bool]$FIDO2SelfServiceRegistration,
-        # Keep the current FIDO2 values that were not passed
-        [Parameter()][switch]$FIDO2KeepCurrent,
         [Parameter()][bool]$VoiceIsOfficePhoneAllowed,
         [Parameter()][bool]$SmsIsUsableForSignIn,
         [Parameter()][bool]$PasswordAllowChangeAfterSecureSignIn,
@@ -67,9 +65,8 @@ function Set-CIPPAuthenticationPolicy {
                 elseif ($PasskeyProfiles.Count -gt 0) {
                     $DefaultProfile = @($PasskeyProfiles | Where-Object { "$($_.id)" -eq "$($CurrentInfo.defaultPasskeyProfile)" }) | Select-Object -First 1
                     "$(($DefaultProfile ?? $PasskeyProfiles[0]).attestationEnforcement)" -ne 'disabled'
-                } elseif ($FIDO2KeepCurrent) { $CurrentInfo.isAttestationEnforced } else { $true }
-                $CurrentInfo.isSelfServiceRegistrationAllowed = if ($PSBoundParameters.ContainsKey('FIDO2SelfServiceRegistration')) { $FIDO2SelfServiceRegistration }
-                elseif ($FIDO2KeepCurrent) { $CurrentInfo.isSelfServiceRegistrationAllowed } else { $true }
+                } else { $true }
+                $CurrentInfo.isSelfServiceRegistrationAllowed = if ($PSBoundParameters.ContainsKey('FIDO2SelfServiceRegistration')) { $FIDO2SelfServiceRegistration } else { $true }
                 # Graph validates the whole config on write and requires keyRestrictions on every profile.
                 foreach ($PasskeyProfile in $PasskeyProfiles) {
                     if (-not $PasskeyProfile.keyRestrictions) {

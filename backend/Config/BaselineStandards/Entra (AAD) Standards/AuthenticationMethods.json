@@ -13,7 +13,7 @@
   "impact": "High Impact",
   "helpText": "Manages the enabled state, group targeting and per-method settings of every authentication method the baseline configures. Methods left unconfigured are never touched.",
   "executiveText": "Standardizes which sign-in methods are available and to whom - enabling phishing-resistant methods and retiring weak ones consistently across the fleet.",
-  "docsDescription": "Grades each configured method: enabled state, include targeting (one or more comma-separated groups, or all users), optional exclude groups (comma-separated), and method-specific settings - Microsoft Authenticator feature states, Temporary Access Pass lifetimes, QR code settings, Email OTP external access, FIDO2 self-service registration, Voice office phones and SMS sign-in. The graded value is one list naming every drift. Remediation writes only the drifted methods through the shared authentication policy helper.",
+  "docsDescription": "Grades each configured method: enabled state, include targeting (one or more comma-separated groups, or all users), optional exclude groups (comma-separated), and method-specific settings - Microsoft Authenticator feature states, Temporary Access Pass lifetimes, QR code settings and Email OTP external access. The graded value is one list naming every drift. Remediation writes only the drifted methods through the shared authentication policy helper.",
   "impactColour": "error",
   "addedDate": "2026-08-16",
   "powershellEquivalent": "Set-CIPPAuthenticationPolicy",
@@ -458,54 +458,6 @@
       "type": "autoComplete",
       "label": "Email OTP for external users"
     },
-    "FIDO2SelfServiceRegistration": {
-      "creatable": false,
-      "options": [
-        {
-          "value": "true",
-          "label": "Yes"
-        },
-        {
-          "value": "false",
-          "label": "No"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "FIDO2 Security Keys: allow self-service registration"
-    },
-    "VoiceOfficePhoneAllowed": {
-      "creatable": false,
-      "options": [
-        {
-          "value": "true",
-          "label": "Yes"
-        },
-        {
-          "value": "false",
-          "label": "No"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "Voice Call: allow office phones"
-    },
-    "SMSUsableForSignIn": {
-      "creatable": false,
-      "options": [
-        {
-          "value": "true",
-          "label": "Yes"
-        },
-        {
-          "value": "false",
-          "label": "No"
-        }
-      ],
-      "omitWhenBlank": true,
-      "type": "autoComplete",
-      "label": "SMS: use for sign-in"
-    },
     "PasswordChangeAfterSecureSignIn": {
       "creatable": false,
       "options": [
@@ -534,16 +486,13 @@
   "writeTarget": "authenticationMethodsPolicy",
   "writeTargetProperties": {
     "Sms.state": "%SMSEnabled%",
-    "Sms.isUsableForSignIn": "%SMSUsableForSignIn%",
     "Voice.state": "%VoiceEnabled%",
-    "Voice.isOfficePhoneAllowed": "%VoiceOfficePhoneAllowed%",
     "Email.state": "%EmailEnabled%",
     "x509Certificate.state": "%x509CertificateEnabled%",
     "HardwareOath.state": "%HardwareOathEnabled%",
     "SoftwareOath.state": "%SoftwareOathEnabled%",
     "QRCodePin.state": "%QRCodePinEnabled%",
     "Fido2.state": "%FIDO2Enabled%",
-    "Fido2.isSelfServiceRegistrationAllowed": "%FIDO2SelfServiceRegistration%",
     "MicrosoftAuthenticator.state": "%MicrosoftAuthenticatorEnabled%",
     "MicrosoftAuthenticator.isSoftwareOathEnabled": "%MicrosoftAuthenticatorSoftwareOath%",
     "MicrosoftAuthenticator.featureSettings.displayAppInformationRequiredState.state": "%MicrosoftAuthenticatorDisplayAppInfo%",

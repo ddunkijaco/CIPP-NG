@@ -48,8 +48,6 @@ For SMS, a group that was already targeted keeps its **Use for sign-in** setting
 | Password                | Allow password change after secure sign-in (Preview)            | Turns on Microsoft's preview setting that lets users change their password after a secure sign-in. It is a Microsoft preview, so some tenants do not offer it yet. |
 | SMS                     | Use for sign-in                                                 | Whether SMS may be used to sign in, rather than only as a second factor. Applies to every group the method is targeted at. |
 
-The **Configure Authentication Methods** baseline can also set **Allow self-service registration**, **Allow office phone registration** and **Use for sign-in**. Leave one blank there to keep the tenant's current value.
-
 {% hint style="info" %}
 Enabling FIDO2 with **Enable Policy** rather than **Configure** turns on attestation enforcement and self-service registration, as those are the defaults CIPP applies. Use **Configure** afterwards if either should be off.
 {% endhint %}
