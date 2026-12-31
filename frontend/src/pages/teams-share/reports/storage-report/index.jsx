@@ -105,6 +105,10 @@ const stormanUrl = (webUrl) => {
 
 /** Prefill SPO storage limits (MB) from usage-report allocated GB. */
 const quotaDefaultsFromRow = (row) => {
+  // The values go to every selected site, so one site's limits must not fill them.
+  if (Array.isArray(row) && row.length > 1) {
+    return { StorageMaximumLevel: '', StorageWarningLevel: '' }
+  }
   const site = Array.isArray(row) ? row[0] : row
   const allocatedGb = Number(site?.storageAllocatedInGigabytes)
   const maxMb =
@@ -116,6 +120,26 @@ const quotaDefaultsFromRow = (row) => {
     StorageWarningLevel: warnMb,
   }
 }
+
+const quotaFields = [
+  {
+    type: 'number',
+    name: 'StorageMaximumLevel',
+    label: 'Storage limit (MB)',
+    validators: {
+      validate: (value, formValues) =>
+        parseInt(value, 10) > 0 ||
+        parseInt(formValues.StorageWarningLevel, 10) > 0 ||
+        'Enter a storage limit, a warning level, or both',
+      deps: ['StorageWarningLevel'],
+    },
+  },
+  {
+    type: 'number',
+    name: 'StorageWarningLevel',
+    label: 'Storage warning level (MB)',
+  },
+]
 
 const formatSetQuotaPayload = (row, formData, tenantFilter) => {
   const formatRow = (siteRow) => {
@@ -735,24 +759,13 @@ const Page = () => {
       icon: <Tune fontSize="small" />,
       url: '/api/ExecSetSiteProperties',
       confirmText:
-        'Set storage quota for [displayName]? Limits only apply when the tenant uses manual site storage limits. Values are in MB (1024 MB = 1 GB).',
+        'Set storage quota for [displayName]? Limits only apply when the tenant uses manual site storage limits. Values are in MB (1024 MB = 1 GB). Leave the limit empty to keep it as it is. If you change only the limit, SharePoint may adjust the warning level to match.',
       condition: (row) => {
         const site = Array.isArray(row) ? row[0] : row
         return Boolean(site?.webUrl) && !isSystemSite(site) && canWriteSite
       },
       defaultvalues: quotaDefaultsFromRow,
-      fields: [
-        {
-          type: 'number',
-          name: 'StorageMaximumLevel',
-          label: 'Storage limit (MB)',
-        },
-        {
-          type: 'number',
-          name: 'StorageWarningLevel',
-          label: 'Storage warning level (MB)',
-        },
-      ],
+      fields: quotaFields,
       customDataformatter: (row, _action, formData) =>
         formatSetQuotaPayload(row, formData, currentTenant),
       multiPost: false,
@@ -844,21 +857,10 @@ const Page = () => {
       icon: <Tune fontSize="small" />,
       url: '/api/ExecSetSiteProperties',
       confirmText:
-        'Set storage quota for [displayName]? Limits only apply when the tenant uses manual site storage limits. Values are in MB (1024 MB = 1 GB).',
+        'Set storage quota for [displayName]? Limits only apply when the tenant uses manual site storage limits. Values are in MB (1024 MB = 1 GB). Leave the limit empty to keep it as it is. If you change only the limit, SharePoint may adjust the warning level to match.',
       condition: () => canWriteSite,
       defaultvalues: quotaDefaultsFromRow,
-      fields: [
-        {
-          type: 'number',
-          name: 'StorageMaximumLevel',
-          label: 'Storage limit (MB)',
-        },
-        {
-          type: 'number',
-          name: 'StorageWarningLevel',
-          label: 'Storage warning level (MB)',
-        },
-      ],
+      fields: quotaFields,
       customDataformatter: (row, _action, formData) =>
         formatSetQuotaPayload(row, formData, currentTenant),
       multiPost: false,

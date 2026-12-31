@@ -26,14 +26,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
 
 // Exchange only sends a sharing invitation for these calendar access levels.
-const sharedCalendarPermissionOptions = [
+export const sharedCalendarPermissionOptions = [
   { label: 'Editor', value: 'Editor' },
   { label: 'Reviewer', value: 'Reviewer' },
   { label: 'Limited Details', value: 'LimitedDetails' },
   { label: 'Availability Only', value: 'AvailabilityOnly' },
 ]
 
-const sharedMailboxPermissionOptions = [
+export const sharedMailboxPermissionOptions = [
   { label: 'Full Access', value: 'FullAccess' },
   { label: 'Full Access (no Automapping)', value: 'FullAccessNoAutoMap' },
   { label: 'Send As', value: 'SendAs' },
@@ -41,7 +41,7 @@ const sharedMailboxPermissionOptions = [
 ]
 
 // Both selectors offer the same set: only shared mailboxes of the tenant are accepted.
-const sharedMailboxApi = (tenantDomain) => ({
+export const sharedMailboxApi = (tenantDomain) => ({
   queryKey: `SharedMailboxes-${tenantDomain}`,
   url: '/api/ListMailboxes',
   data: { RecipientTypeDetails: 'SharedMailbox', Minimal: true },
@@ -49,13 +49,13 @@ const sharedMailboxApi = (tenantDomain) => ({
   valueField: 'UPN',
 })
 
-const sharePointSiteRoleOptions = [
+export const sharePointSiteRoleOptions = [
   { label: 'Members', value: 'Members' },
   { label: 'Owners', value: 'Owners' },
   { label: 'Visitors', value: 'Visitors' },
 ]
 
-const sharePointSiteApi = (tenantDomain) => ({
+export const sharePointSiteApi = (tenantDomain) => ({
   queryKey: `SharePointSites-${tenantDomain}`,
   url: '/api/ListSites',
   data: { type: 'SharePointSiteUsage' },
@@ -68,14 +68,27 @@ const sharePointSiteApi = (tenantDomain) => ({
 })
 
 const CippAddEditUser = (props) => {
-  const { formControl, userSettingsDefaults, formType = 'add' } = props
+  // savedState and onStateChange are for a wizard step, which is mounted again on Back: with them
+  // the template and the generated display name and username are not filled in over edits again.
+  const {
+    formControl,
+    userSettingsDefaults,
+    formType = 'add',
+    savedState,
+    onStateChange,
+  } = props
   const tenantDomain = useSettings().currentTenant
-  const [selectedTemplate, setSelectedTemplate] = useState(null)
+  const [selectedTemplate, setSelectedTemplate] = useState(
+    savedState?.selectedTemplate ?? null
+  )
   const [displayNameManuallySet, setDisplayNameManuallySet] = useState(false)
   const [usernameManuallySet, setUsernameManuallySet] = useState(false)
   // Tracks the template already applied to the form so we can tell a first
   // apply (fill empty fields) apart from a switch (replace/clear stale values)
-  const appliedTemplateKeyRef = useRef(null)
+  const appliedTemplateKeyRef = useRef(
+    savedState?.selectedTemplate?.GUID ?? null
+  )
+  const generatedNamesKeyRef = useRef(savedState?.namesKey)
   const router = useRouter()
   const { userId } = router.query
 
@@ -369,7 +382,14 @@ const CippAddEditUser = (props) => {
     return !invalidEmail || `This is not a valid email: ${invalidEmail}`
   }
 
+  const namesKey = JSON.stringify([
+    watchedFields.givenName,
+    watchedFields.surname,
+    selectedTemplate?.GUID,
+  ])
   useEffect(() => {
+    if (generatedNamesKeyRef.current === namesKey) return
+    generatedNamesKeyRef.current = namesKey
     //if watch.firstname changes, and watch.lastname changes, set displayname to firstname + lastname
     if (
       watchedFields.givenName &&
@@ -463,7 +483,8 @@ const CippAddEditUser = (props) => {
     if (
       formType === 'add' &&
       userTemplates.isSuccess &&
-      !watchedFields.userTemplate
+      !watchedFields.userTemplate &&
+      !savedState?.templatesLoaded
     ) {
       const defaultTemplate = userTemplates.data?.find(
         (template) => template.defaultForTenant === true
@@ -664,6 +685,15 @@ const CippAddEditUser = (props) => {
       })
     }
   }, [watchedFields.userTemplate, formType])
+
+  // templatesLoaded: after a quick Back, the default template is still selected once they load.
+  useEffect(() => {
+    onStateChange?.({
+      selectedTemplate,
+      namesKey,
+      templatesLoaded: userTemplates.isSuccess,
+    })
+  }, [userTemplates.isSuccess, selectedTemplate, namesKey])
 
   return (
     <Grid container spacing={2}>

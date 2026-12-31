@@ -85,7 +85,7 @@ describe('CippUniversalSearchV2 mobile layout', () => {
     const user = userEvent.setup()
     renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Pages" />)
 
-    for (const label of ['Tenants', 'Users', 'Groups', 'Applications', 'Licenses', 'BitLocker', 'Pages', 'Actions']) {
+    for (const label of ['Tenants', 'Users', 'Groups', 'Devices', 'Applications', 'Licenses', 'BitLocker', 'Pages', 'Actions']) {
       expect(screen.getByText(label, { selector: '.MuiChip-label' })).toBeInTheDocument()
     }
 
@@ -367,12 +367,87 @@ describe('CippUniversalSearchV2 actions scope', () => {
     expect(breadcrumbOnly).toBeGreaterThan(named)
   })
 
+  // The user page asks for a tenant, then a user, then runs the action.
+  it('lists user actions with All Tenants selected', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />, {
+      settings: settingsWith({ currentTenant: 'AllTenants' }),
+    })
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'reset password')
+    const rows = await screen.findAllByRole('menuitem')
+
+    expect(rows[0]).toHaveTextContent('Reset Password')
+  })
+
+  it('finds an action by its search alias', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'tap')
+    const rows = await screen.findAllByRole('menuitem')
+
+    expect(rows[0]).toHaveTextContent('Create Temporary Access Pass')
+  })
+
+  it('lists an action shared by Intune and Entra devices on both pages', async () => {
+    permissionState.extra = ['Endpoint.Device.Read', 'Identity.Device.Read']
+    const user = userEvent.setup()
+    renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)
+
+    await user.type(screen.getByPlaceholderText(/search actions/i), 'delete device')
+    const rows = (await screen.findAllByRole('menuitem')).map((row) => row.textContent)
+
+    expect(rows.some((row) => row.includes('Intune Devices'))).toBe(true)
+    expect(rows.some((row) => row.includes('Entra Devices'))).toBe(true)
+  })
+
   it('leaves out device actions when Devices is not in the menu for this role', async () => {
     const user = userEvent.setup()
     renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Actions" />)
 
     await user.type(screen.getByPlaceholderText(/search actions/i), 'view in intune')
     expect(await screen.findByText('No results found.')).toBeInTheDocument()
+  })
+})
+
+describe('CippUniversalSearchV2 devices scope', () => {
+  beforeEach(() => {
+    layoutState.isMobile = false
+    bookmarkState.bookmarks = []
+    routerState.push = vi.fn()
+    apiState.byUrl = {
+      '/api/ExecUniversalSearchV2': {
+        ...idle,
+        isSuccess: true,
+        data: [
+          {
+            Tenant: 'contoso.com',
+            Type: 'ManagedDevices',
+            RowKey: 'm1',
+            Data: { id: 'intune-1', deviceName: 'LAPTOP-01', serialNumber: 'SN123', userPrincipalName: 'ann@contoso.com' },
+          },
+          { Tenant: 'contoso.com', Type: 'Devices', RowKey: 'd1', Data: { id: 'entra-1', displayName: 'LAPTOP-01' } },
+        ],
+      },
+    }
+  })
+
+  it('opens an Intune result on the Intune device page and an Entra result on the Entra one', async () => {
+    const user = userEvent.setup()
+    for (const index of [0, 1]) {
+      const { unmount } = renderWithProviders(<CippUniversalSearchV2 defaultSearchType="Devices" />)
+      await user.type(screen.getByPlaceholderText(/search devices/i), 'laptop{Enter}')
+      const rows = await screen.findAllByRole('menuitem')
+      expect(rows[0]).toHaveTextContent('SN123')
+      await user.click(rows[index])
+      unmount()
+    }
+
+    expect(routerState.push.mock.calls).toEqual([
+      ['/endpoint/MEM/devices/device?deviceId=intune-1&tenantFilter=contoso.com'],
+      ['/identity/administration/devices/device?deviceId=entra-1&tenantFilter=contoso.com'],
+    ])
   })
 })
 

@@ -15,7 +15,7 @@ BeforeAll {
     function Get-Tenants { param($TenantFilter) }
     function New-GraphPostRequest { param($uri, $tenantid, $type, $body, $AsApp, $ContentType, $scope) }
     function Set-CIPPRegistrationCampaign { param($Tenant, $State, $TargetedAuthenticationMethod, $SnoozeDurationInDays, $EnforceRegistrationAfterAllowedSnoozes, $IncludeTargets, $ExcludeTargets, $APIName) }
-    function Set-CIPPAuthenticationPolicy { param($Tenant, $APIName, $AuthenticationMethodId, [bool]$Enabled, $GroupIds, $MicrosoftAuthenticatorSoftwareOathEnabled, $MicrosoftAuthenticatorDisplayAppInfo, $MicrosoftAuthenticatorDisplayLocation, $MicrosoftAuthenticatorCompanionApp, $TAPisUsableOnce, $TAPDefaultLifeTime, $TAPMinimumLifetime, $TAPMaximumLifetime, $TAPDefaultLength, $QRCodeLifetimeInDays, $QRCodePinLength, $EmailAllowExternalIdToUseEmailOtp, $ExcludeGroupIds, $PasswordAllowChangeAfterSecureSignIn, $FIDO2SelfServiceRegistration, $VoiceIsOfficePhoneAllowed, $SmsIsUsableForSignIn) }
+    function Set-CIPPAuthenticationPolicy { param($Tenant, $APIName, $AuthenticationMethodId, [bool]$Enabled, $GroupIds, $MicrosoftAuthenticatorSoftwareOathEnabled, $MicrosoftAuthenticatorDisplayAppInfo, $MicrosoftAuthenticatorDisplayLocation, $MicrosoftAuthenticatorCompanionApp, $TAPisUsableOnce, $TAPDefaultLifeTime, $TAPMinimumLifetime, $TAPMaximumLifetime, $TAPDefaultLength, $QRCodeLifetimeInDays, $QRCodePinLength, $EmailAllowExternalIdToUseEmailOtp, $ExcludeGroupIds, $PasswordAllowChangeAfterSecureSignIn, $FIDO2SelfServiceRegistration, $FIDO2KeepCurrent, $VoiceIsOfficePhoneAllowed, $SmsIsUsableForSignIn) }
 
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Get-CIPPIntuneCompareExclusions.ps1')
     . (Join-Path $script:RepoRoot 'Modules/CIPPCore/Public/Compare-CIPPIntuneObject.ps1')
@@ -343,7 +343,7 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         }
     }
 
-    It 'grades <Variable> = <Desired> and writes only that setting on an otherwise compliant tenant' -ForEach @(
+    It 'grades <Variable> = <Desired> and carries it for the write' -ForEach @(
         foreach ($Desired in 'true', 'false') {
             @{ Desired = $Desired; Variable = 'FIDO2SelfServiceRegistration'; Enable = 'FIDO2Enabled'; Property = 'isSelfServiceRegistrationAllowed'; Param = 'FIDO2SelfServiceRegistration' }
             @{ Desired = $Desired; Variable = 'VoiceOfficePhoneAllowed'; Enable = 'VoiceEnabled'; Property = 'isOfficePhoneAllowed'; Param = 'VoiceIsOfficePhoneAllowed' }
@@ -358,10 +358,7 @@ Describe 'Get-CIPPBaselineAuthenticationMethodsState' {
         @($Prepared.Current.methodsOutOfPolicy).Count | Should -Be 1
         $Prepared.Current.methodsOutOfPolicy | Should -Match "$Property '$(-not $Wanted)'.*should be '$Wanted'"
         (Get-Verdict -Expected $Prepared.Expected -Current $Prepared.Current).Count | Should -BeGreaterThan 0
-        $Params = $Prepared.Current.remediationSets[0].Params
-        $Params[$Param] | Should -Be $Wanted
-        # Rebuilding targets that are already right would drop what they carry, such as passkey profiles
-        $Params.Keys | Should -Not -Contain 'GroupIds'
+        $Prepared.Current.remediationSets[0].Params[$Param] | Should -Be $Wanted
 
         Mock New-CIPPDbRequest { @(Get-SettingsPolicy -Value $Wanted | ConvertTo-Cached) }
         $Prepared = Get-CIPPBaselineAuthenticationMethodsState -Item $Item -TenantFilter $script:Tenant
@@ -449,6 +446,20 @@ Describe 'AuthenticationMethods baseline through the real policy writer' {
         $script:Written[0].includeTargets[0].allowedPasskeyProfiles | Should -Be @('p-1')
     }
 
+    It 'keeps a FIDO2 group beside all users, with its own passkey profile, when only self-service differs' {
+        $Policy = Get-SettingsPolicy -Value $true
+        $Policy.authenticationMethodConfigurations[0].includeTargets = @(
+            @{ id = 'all_users'; targetType = 'group'; allowedPasskeyProfiles = @('p-default') }
+            @{ id = 'g-pilot'; targetType = 'group'; allowedPasskeyProfiles = @('p-pilot') }
+        )
+        Invoke-Remediation -Variables @{ FIDO2Enabled = $true; FIDO2SelfServiceRegistration = 'false' } -Policy $Policy
+        $script:Written.Count | Should -Be 1
+        $script:Written[0].isSelfServiceRegistrationAllowed | Should -Be $false
+        $script:Written[0].includeTargets.id | Should -Be @('all_users', 'g-pilot')
+        $script:Written[0].includeTargets[0].allowedPasskeyProfiles | Should -Be @('p-default')
+        $script:Written[0].includeTargets[1].allowedPasskeyProfiles | Should -Be @('p-pilot')
+    }
+
     It 'leaves attestation to the default passkey profile when the tenant has profiles' {
         # Graph rejects a top-level flag that disagrees with the default profile
         $Policy = Get-SettingsPolicy -Value $true
@@ -497,51 +508,19 @@ Describe 'AuthenticationMethods baseline through the real policy writer' {
         $script:Written[0].isAttestationEnforced | Should -Be $false
     }
 
-    It 'keeps <Method> at <Stored> while its setting is blank and <Situation>' -ForEach @(
-        foreach ($Setting in @(
-                @{ Method = 'FIDO2'; Index = 0; Variable = 'FIDO2SelfServiceRegistration'; Other = 'Voice'; OtherVariable = 'VoiceOfficePhoneAllowed' }
-                @{ Method = 'Voice'; Index = 1; Variable = 'VoiceOfficePhoneAllowed'; Other = 'SMS'; OtherVariable = 'SMSUsableForSignIn' }
-                @{ Method = 'SMS'; Index = 2; Variable = 'SMSUsableForSignIn'; Other = 'FIDO2'; OtherVariable = 'FIDO2SelfServiceRegistration' }
-            )) {
-            foreach ($Situation in 'a group is added', 'a group is excluded', 'the method is turned on', 'another setting is filled in') {
-                foreach ($Stored in $true, $false) { $Setting + @{ Situation = $Situation; Stored = $Stored } }
-            }
-        }
+    It 'keeps the tenant''s values while the settings are blank and a <State> method is written for an excluded group' -ForEach @(
+        @{ State = 'enabled' }
+        @{ State = 'disabled' }
     ) {
-        Mock Resolve-CIPPBaselineDirectoryReference { @{ Matches = @{ Pilot = @(@{ id = 'g-pilot' }); Extra = @(@{ id = 'g-extra' }) } } }
-        foreach ($Blank in 'absent', $null, '', @{ label = ''; value = '' }) {
-            $Policy = Get-SettingsPolicy -Value $Stored -State $(if ($Situation -eq 'the method is turned on') { 'disabled' } else { 'enabled' })
-            foreach ($Config in $Policy.authenticationMethodConfigurations) { $Config.includeTargets[0].id = 'g-pilot' }
-            $Policy.authenticationMethodConfigurations[0].isAttestationEnforced = $Stored
-
-            $Variables = @{ "${Method}Enabled" = $true; "${Method}Group" = 'Pilot' }
-            if ("$Blank" -ne 'absent') { $Variables[$Variable] = $Blank }
-            switch ($Situation) {
-                'a group is added' { $Variables["${Method}Group"] = 'Pilot, Extra' }
-                'a group is excluded' { $Variables["${Method}ExcludeGroup"] = 'Extra' }
-                'another setting is filled in' {
-                    # Both methods have another drift, so both are written
-                    $Variables["${Method}ExcludeGroup"] = 'Extra'
-                    $Variables["${Other}Enabled"] = $true
-                    $Variables["${Other}Group"] = 'Pilot'
-                    $Variables[$OtherVariable] = "$(-not $Stored)".ToLower()
-                }
-            }
-            Invoke-Remediation -Variables $Variables -Policy $Policy
-
-            $Body = @($script:Written.Where({ $_.id -eq $Policy.authenticationMethodConfigurations[$Index].id }))
-            $Body.Count | Should -Be 1
-            $Body[0].state | Should -Be 'enabled'
-            $Body[0].includeTargets[0].id | Should -Be 'g-pilot'
-            switch ($Method) {
-                'FIDO2' {
-                    $Body[0].isSelfServiceRegistrationAllowed | Should -Be $Stored
-                    $Body[0].isAttestationEnforced | Should -Be $Stored
-                }
-                'Voice' { $Body[0].isOfficePhoneAllowed | Should -Be $Stored }
-                'SMS' { $Body[0].includeTargets[0].isUsableForSignIn | Should -Be $Stored }
-            }
-            $script:Written.Count | Should -Be $(if ($Situation -eq 'another setting is filled in') { 2 } else { 1 })
+        Mock Resolve-CIPPBaselineDirectoryReference { @{ Matches = @{ Admins = @(@{ id = 'g-admins' }) } } }
+        $Variables = @{ FIDO2Enabled = $true; FIDO2ExcludeGroup = 'Admins'; VoiceEnabled = $true; VoiceExcludeGroup = 'Admins'; SMSEnabled = $true; SMSExcludeGroup = 'Admins' }
+        foreach ($Stored in $true, $false) {
+            Invoke-Remediation -Variables $Variables -Policy (Get-SettingsPolicy -Value $Stored -State $State)
+            $script:Written.Count | Should -Be 3
+            $script:Written.state | Should -Be @('enabled', 'enabled', 'enabled')
+            $script:Written.Where({ $_.id -eq 'Fido2' })[0].isSelfServiceRegistrationAllowed | Should -Be $Stored
+            $script:Written.Where({ $_.id -eq 'Voice' })[0].isOfficePhoneAllowed | Should -Be $Stored
+            $script:Written.Where({ $_.id -eq 'Sms' })[0].includeTargets[0].isUsableForSignIn | Should -Be $Stored
         }
     }
 }

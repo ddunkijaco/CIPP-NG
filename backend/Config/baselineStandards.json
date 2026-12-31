@@ -797,8 +797,8 @@
     "name": "standards.AppDeploy",
     "cat": "Entra (AAD) Standards",
     "tag": [],
-    "helpText": "Deploys an application to the tenant, from an App Approval template or by copying permissions from source applications. Add the standard once per application - each instance deploys and grades one app, like the other templated standards.",
-    "docsDescription": "Multi-instance: each instance grades an empty missing-apps list against the ServicePrincipals cache for one application. Copy mode checks the configured app ids; template mode resolves the App Approval template to its type-specific identity (display name for manifests, gallery template id, or app id). Remediation deploys per template type, copying or consenting permissions as the classic did. Configurations saved before this standard became multi-instance (one instance selecting several templates) are split into one instance per template the next time the baseline is read, exactly as the editor would save them today.",
+    "helpText": "Deploys an application to the tenant, from an App Approval template or by copying permissions from source applications. Add the standard once per application - each instance deploys and grades one app, like the other templated standards. Directory roles on an Enterprise Application template are assigned tenant-wide and never removed.",
+    "docsDescription": "Multi-instance: each instance grades an empty missing-apps list against the ServicePrincipals cache for one application. Copy mode checks the configured app ids; template mode resolves the App Approval template to its type-specific identity (display name for manifests, gallery template id, or app id). Enterprise app templates with directory roles also grade an empty missing-roles list against the RoleAssignments cache (tenant-wide assignments held by the app's service principal). Remediation deploys per template type, copying or consenting permissions as the classic did, and assigns missing directory roles; it never removes a role. Configurations saved before this standard became multi-instance (one instance selecting several templates) are split into one instance per template the next time the baseline is read, exactly as the editor would save them today.",
     "executiveText": "Automatically deploys approved business applications across every managed tenant, keeping access and permissions consistent.",
     "label": "Deploy Application",
     "impact": "Low Impact",
@@ -1498,7 +1498,7 @@
       "ASD Blueprint (design/platform/identity/authentication)"
     ],
     "helpText": "Manages the enabled state, group targeting and per-method settings of every authentication method the baseline configures. Methods left unconfigured are never touched.",
-    "docsDescription": "Grades each configured method: enabled state, include targeting (one or more comma-separated groups, or all users), optional exclude groups (comma-separated), and method-specific settings - Microsoft Authenticator feature states, Temporary Access Pass lifetimes, QR code settings, Email OTP external access, FIDO2 self-service registration, Voice office phones and SMS sign-in. The last three apply only to a method the baseline enables, and leave the tenant as it is while blank. The graded value is one list naming every drift. Remediation writes only the drifted methods through the shared authentication policy helper.",
+    "docsDescription": "Grades each configured method: enabled state, include targeting (one or more comma-separated groups, or all users), optional exclude groups (comma-separated), and method-specific settings - Microsoft Authenticator feature states, Temporary Access Pass lifetimes, QR code settings, Email OTP external access, FIDO2 self-service registration, Voice office phones and SMS sign-in. The graded value is one list naming every drift. Remediation writes only the drifted methods through the shared authentication policy helper.",
     "executiveText": "Standardizes which sign-in methods are available and to whom - enabling phishing-resistant methods and retiring weak ones consistently across the fleet.",
     "label": "Configure Authentication Methods",
     "impact": "High Impact",
@@ -5465,8 +5465,8 @@
     "name": "standards.CopilotSpendingPolicy",
     "cat": "Copilot (M365) Standards",
     "tag": [],
-    "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users. A limit of 0 blocks use.",
-    "docsDescription": "Grades the all-users spending policy with the configured name, or the first all-users policy when none has that name: the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none.",
+    "helpText": "Sets the monthly and per-user Copilot credit limits, governed services and alert emails for all users or for specific groups. A limit of 0 blocks use.",
+    "docsDescription": "All users grades the all-users spending policy with the configured name, or the first all-users policy when none has that name. Specific groups grades the group policy with the configured name and the groups it applies to. Both grade the credit limits, the governed services, and the alert thresholds and recipients when set. Remediation creates the policy when the tenant has none. Add the standard twice to block spend for all users and allow it for approved groups.",
     "executiveText": "Keeps usage-based Copilot charges within an agreed budget, so pay-as-you-go use cannot cause unexpected bills.",
     "label": "Set Copilot Spending Policy",
     "impact": "Medium Impact",
@@ -5475,6 +5475,7 @@
     "powershellEquivalent": "Graph: POST/PATCH copilot/costManagement/spendingPolicies",
     "recommendedBy": [],
     "requiredCapabilities": [],
+    "multiple": true,
     "secureScoreImpact": 0,
     "disabledFeatures": {
       "report": false,
@@ -5488,6 +5489,39 @@
         "type": "textField",
         "required": true,
         "default": "CIPP Copilot spending policy"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.Scope",
+        "type": "autoComplete",
+        "multiple": false,
+        "creatable": false,
+        "label": "Applies to",
+        "options": [
+          {
+            "label": "All users",
+            "value": "allUsers"
+          },
+          {
+            "label": "Specific groups",
+            "value": "selectedGroups"
+          }
+        ],
+        "default": "allUsers"
+      },
+      {
+        "name": "standards.CopilotSpendingPolicy.Groups",
+        "type": "textField",
+        "label": "Group name(s)",
+        "omitWhenBlank": true,
+        "helperText": "Exact group display names, separated by commas. Custom variables such as %copilotgroup% work.",
+        "condition": {
+          "field": "Scope",
+          "compareType": "valueEq",
+          "compareValue": "selectedGroups"
+        },
+        "validators": {
+          "required": "Enter a group name"
+        }
       },
       {
         "name": "standards.CopilotSpendingPolicy.PeriodLimit",

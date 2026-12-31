@@ -29,7 +29,7 @@ function Set-CIPPAuthenticationPolicy {
         [Parameter()][Alias('EmailExcludeGroupIds')][string[]]$ExcludeGroupIds,
         [Parameter()][bool]$FIDO2AttestationEnforced,
         [Parameter()][bool]$FIDO2SelfServiceRegistration,
-        # Leave the FIDO2 values that were not passed as the tenant has them, instead of turning them on
+        # Keep the current FIDO2 values that were not passed
         [Parameter()][switch]$FIDO2KeepCurrent,
         [Parameter()][bool]$VoiceIsOfficePhoneAllowed,
         [Parameter()][bool]$SmsIsUsableForSignIn,
@@ -204,11 +204,11 @@ function Set-CIPPAuthenticationPolicy {
 
     if ($PSBoundParameters.ContainsKey('GroupIds') -and $GroupIds) {
         $CurrentTargets = @($CurrentInfo.includeTargets)
-        # Graph turns SMS sign-in on when a target omits it, so a new group only gets it if its users already had it through all_users
+        # Graph defaults SMS sign-in to on, so a new target gets it only if all_users already had it
         $NewTargetSignIn = $WasEnabled -and $CurrentTargets.Where({ $_.id -eq 'all_users' }).isUsableForSignIn -contains $true
         $CurrentInfo.includeTargets = @(
             foreach ($id in $GroupIds ) {
-                # A target that is already there keeps its own values, such as SMS sign-in or allowed passkey profiles
+                # Existing targets keep their own settings
                 $Existing = $CurrentTargets.Where({ $_.id -eq $id }, 'First')
                 if ($Existing) {
                     $Existing[0]

@@ -268,6 +268,12 @@ const DomainWizard = ({ open, onClose, siteInfo, initialDomain }) => {
               onChange={(e) => {
                 setHostname(e.target.value);
                 setDnsResult(null);
+                setBindingDone(false);
+                setCertDone(false);
+                setCertPending(false);
+                dnsCheck.reset();
+                bindingAction.reset();
+                certAction.reset();
               }}
               error={hostname.length > 0 && !hostnameValid}
               helperText={
